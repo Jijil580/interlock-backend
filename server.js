@@ -4094,6 +4094,14 @@ async function buildProductionEntryData(body = {}) {
   const producedQty = productType === 'hollowbrick' && productionUnit === 'box' ? boxQty * boxCount : (+(body.producedQty) || 0);
   const sqftPerPiece = productType === 'hollowbrick' ? 0 : (+(body.sqftPerPiece ?? master?.sqftPerPiece ?? 0) || 0);
   const sqftQty = +(body.sqftQty ?? (producedQty * sqftPerPiece)) || 0;
+  const selectedUnit = String(body.unit || body.unitType || 'piece').toLowerCase();
+  const rateQuantity = productType === 'hollowbrick' && productionUnit === 'box'
+    ? boxQty
+    : selectedUnit === 'sqft'
+      ? sqftQty
+      : selectedUnit === 'sqm'
+        ? sqftQty / 10.7639
+        : producedQty;
   const productionRate = +(body.productionRate) || 0;
   if (!producedQty) {
     const error = new Error('Produced quantity is required');
@@ -4112,7 +4120,7 @@ async function buildProductionEntryData(body = {}) {
   }
   const loadingCharge = 0;
   const unloadingCharge = 0;
-  const totalAmount = (productType === 'hollowbrick' && productionUnit === 'box' ? boxQty : producedQty) * productionRate;
+  const totalAmount = rateQuantity * productionRate;
   const paymentGiven = +(body.paymentGiven) || 0;
   const amountPending = Math.max(0, totalAmount - paymentGiven);
   const entryData = {
