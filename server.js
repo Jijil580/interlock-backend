@@ -1462,7 +1462,7 @@ async function normalizeLoadingOperation(body = {}, excludeId = null) {
     throw error;
   }
   const site = body.siteId && mongoose.isValidObjectId(body.siteId) ? await SiteWork.findById(body.siteId) : null;
-  if (!site) {
+  if (!isCement && !site) {
     const error = new Error('Select a valid site');
     error.statusCode = 400;
     throw error;
@@ -1479,7 +1479,7 @@ async function normalizeLoadingOperation(body = {}, excludeId = null) {
     return {
       date:body.date || new Date().toISOString().slice(0,10), time:body.time || new Date().toTimeString().slice(0,5),
       operation, sourceType:'dispatch', saleId:'', invoiceNumber:'', customerName:'',
-      siteId:String(site._id), siteName:site.customerName, workerId:String(worker._id), workerName:worker.name,
+      siteId:site ? String(site._id) : '', siteName:body.siteOption === 'other' ? (body.siteNameManual || 'Other') : (body.siteOption === 'production' ? 'Production Site' : (body.siteNameManual || 'Production Site')), workerId:String(worker._id), workerName:worker.name,
       workerType:normalizeWorkerType(worker) === 'Site Worker' ? 'site-worker' : 'production-worker',
       product:body.product || 'Cement', productType:'cement', category:body.category || 'Cement', unit:body.unit || 'bag',
       quantity, sqftQty:0, rate, totalAmount, paymentGiven:Math.max(0, +(body.paymentGiven) || 0),
