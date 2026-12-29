@@ -1454,8 +1454,9 @@ async function normalizeLoadingOperation(body = {}, excludeId = null) {
     error.statusCode = 400;
     throw error;
   }
-  const sale = body.saleId && mongoose.isValidObjectId(body.saleId) ? await Sales.findById(body.saleId) : null;
-  if (!sale) {
+  const isCement = body.productFamily === 'cement' || body.productType === 'cement' || /cement/i.test(`${body.product || ''} ${body.category || ''}`);
+  const sale = !isCement && body.saleId && mongoose.isValidObjectId(body.saleId) ? await Sales.findById(body.saleId) : null;
+  if (!isCement && !sale) {
     const error = new Error('Select a valid sale item');
     error.statusCode = 400;
     throw error;
@@ -1472,6 +1473,19 @@ async function normalizeLoadingOperation(body = {}, excludeId = null) {
     error.statusCode = 400;
     throw error;
   }
+  const rate = Math.max(0, +(body.rate) || 0);
+  const totalAmount = Math.max(0, rate > 0 ? quantity * rate : +(body.totalAmount) || 0);
+  if (isCement) {
+    return {
+      date:body.date || new Date().toISOString().slice(0,10), time:body.time || new Date().toTimeString().slice(0,5),
+      operation, sourceType:'dispatch', saleId:'', invoiceNumber:'', customerName:'',
+      siteId:String(site._id), siteName:site.customerName, workerId:String(worker._id), workerName:worker.name,
+      workerType:normalizeWorkerType(worker) === 'Site Worker' ? 'site-worker' : 'production-worker',
+      product:body.product || 'Cement', productType:'cement', category:body.category || 'Cement', unit:body.unit || 'bag',
+      quantity, sqftQty:0, rate, totalAmount, paymentGiven:Math.max(0, +(body.paymentGiven) || 0),
+      remarks:body.remarks || '', addedBy:body.addedBy || '', submissionKey:body.submissionKey || undefined,
+    };
+  }
   const operationFilter = { saleId:String(sale._id) };
   if (excludeId) operationFilter._id = { $ne:excludeId };
   const operations = await LoadingOperation.find({...operationFilter, sourceType:{$ne:'sale-earning'}}).lean();
@@ -1487,8 +1501,6 @@ async function normalizeLoadingOperation(body = {}, excludeId = null) {
     throw error;
   }
   const product = loadingProductDetails(sale);
-  const rate = Math.max(0, +(body.rate) || 0);
-  const totalAmount = Math.max(0, rate > 0 ? quantity * rate : +(body.totalAmount) || 0);
   return {
     date:body.date || new Date().toISOString().slice(0,10),
     time:body.time || new Date().toTimeString().slice(0,5),
