@@ -54,7 +54,7 @@ const AdminCashTransferSchema = new mongoose.Schema({ date:String, direction:Str
 const CashTransactionSchema = new mongoose.Schema({
   date:String,
   time:String,
-  partyType:{ type:String, enum:['driver','supervisor','admin','site'] },
+  partyType:{ type:String, enum:['driver','supervisor','admin','site','expense'] },
   partyId:String,
   partyName:String,
   direction:{ type:String, enum:['receive','give'] },
@@ -3561,11 +3561,11 @@ app.delete('/api/admin-cash-transfers/:id', async(req,res)=>{
 });
 
 function cashTransactionPayload(body = {}, existing = {}) {
-  const partyType = ['driver','supervisor','admin','site'].includes(body.partyType) ? body.partyType : existing.partyType;
+  const partyType = ['driver','supervisor','admin','site','expense'].includes(body.partyType) ? body.partyType : existing.partyType;
   const requestedDirection = body.direction === 'receive' ? 'receive' : body.direction === 'give' ? 'give' : existing.direction;
-  const direction = partyType === 'site' ? 'receive' : requestedDirection;
+  const direction = partyType === 'site' ? 'receive' : partyType === 'expense' ? 'give' : requestedDirection;
   const amount = +(body.amount) || 0;
-  const partyName = String(body.partyName || existing.partyName || '').trim();
+  const partyName = String(partyType === 'expense' ? 'Other Expense' : body.partyName || existing.partyName || '').trim();
   const addedBy = String(body.addedBy || existing.addedBy || '').trim();
   const addedByRole = String(body.addedByRole || existing.addedByRole || 'user').trim();
   if (!partyType || !direction || !partyName || !addedBy || amount <= 0) {
