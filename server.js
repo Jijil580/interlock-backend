@@ -1454,7 +1454,7 @@ async function normalizeLoadingOperation(body = {}, excludeId = null) {
     error.statusCode = 400;
     throw error;
   }
-  const isCement = body.productFamily === 'cement' || body.productType === 'cement' || /cement/i.test(`${body.product || ''} ${body.category || ''}`);
+  const isCement = body.productFamily === 'cement' || body.productType === 'cement' || (!body.saleId && /cement/i.test(`${body.product || ''} ${body.category || ''}`));
   const sale = !isCement && body.saleId && mongoose.isValidObjectId(body.saleId) ? await Sales.findById(body.saleId) : null;
   if (!isCement && !sale) {
     const error = new Error('Select a valid sale item');
