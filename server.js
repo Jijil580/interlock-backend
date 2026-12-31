@@ -124,7 +124,7 @@ const LoadingOperationSchema = new mongoose.Schema({
   date:String,
   time:String,
   operation:{ type:String, enum:['load','unload'], required:true },
-  saleId:{ type:String, required:true },
+  saleId:{ type:String, required:false, default:'' },
   invoiceNumber:String,
   customerName:String,
   siteId:String,
